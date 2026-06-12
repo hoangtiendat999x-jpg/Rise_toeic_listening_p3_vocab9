@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học Ngoại Ngữ Tương Tác - Lesson 7</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Thêm thư viện nén dữ liệu LZ-String để tránh lỗi URI Too Long -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+    <!-- Thêm thư viện SweetAlert2 để tạo Popup thông báo đẹp mắt -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        * {
+            font-family: 'Inter', sans-serif !important;
+        }
+        /* Custom Scrollbar for conversation */
+        .conv-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .conv-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .conv-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #e5e7eb;
+            border-radius: 20px;
+        }
+        .conv-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #d1d5db;
+        }
+        /* Prevent selection during resize */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Fade in animation for AI result */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-gray-50 overflow-hidden">
+
+    <!-- 1. HEADER CHÍNH -->
+    <header class="bg-[#c2410c] text-white p-5 lg:px-8 flex items-center justify-between shadow-md shrink-0">
+        <div>
+            <h1 id="header-title" class="text-3xl font-bold uppercase tracking-wide">VOCABULARY LIST</h1>
+            <p id="header-subtitle" class="text-orange-100 text-[13px] tracking-[0.2em] uppercase mt-1 font-medium">VOCABULARY PREPARATION</p>
+        </div>
+        <button class="border-2 border-white/70 hover:border-white hover:bg-white/10 text-white font-semibold py-2 px-6 rounded-full transition-all text-sm tracking-wide">
+            TOEIC: Listening part 3 (Vocab 9)
+        </button>
+    </header>
+
+    <!-- 2. THANH ĐIỀU HƯỚNG TABS -->
+    <nav class="bg-white border-b border-gray-200 shadow-sm shrink-0">
+        <div id="tabs-container" class="flex overflow-x-auto py-3 px-4 lg:px-8 gap-3 items-center md:justify-center" style="scrollbar-width: none;">
+            <!-- Tabs will be rendered here by JS -->
+        </div>
+    </nav>
+
+    <!-- 3. KHU VỰC NỘI DUNG CHIA ĐÔI -->
+    <main id="main-container" class="flex-1 flex overflow-hidden relative">
+        
+        <!-- NỬA TRÁI -->
+        <div id="left-panel" class="h-full overflow-y-auto bg-white" style="width: 50%;">
+            <!-- Left content will be rendered here -->
+        </div>
+
+        <!-- THANH KÉO (RESIZER) -->
+        <div id="resizer" class="relative w-5 flex-shrink-0 cursor-col-resize flex flex-col items-center justify-center z-10 group hover:bg-gray-50">
+            <div id="resizer-line" class="absolute inset-y-0 w-[2px] bg-gray-200 transition-colors group-hover:bg-[#5850ec]"></div>
+            <div id="resizer-handle" class="z-10 bg-white border-2 border-gray-300 group-hover:border-[#5850ec] rounded-md h-12 w-6 flex items-center justify-center shadow-sm transition-colors">
+                <svg width="14" height="24" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="group-hover:stroke-[#5850ec] transition-colors" id="resizer-icon">
+                    <path d="M9 18l-6-6 6-6" />
+                    <path d="M15 18l6-6-6-6" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- NỬA PHẢI -->
+        <div id="right-panel" class="h-full overflow-y-auto" style="width: 50%;">
+            <!-- Right content will be rendered here -->
+        </div>
+
+    </main>
+
+    <!-- 4. FOOTER NỘP BÀI TỔNG -->
+    <footer class="bg-white border-t border-gray-200 py-4 px-5 lg:px-8 shrink-0 flex items-center justify-center gap-4 z-20 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.05)]">
+        <input 
+            id="student-name"
+            type="text" 
+            placeholder="HỌ VÀ TÊN CỦA BẠN..." 
+            class="border border-orange-200 rounded-md px-4 py-2.5 w-[280px] text-[14px] font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#ea580c] focus:ring-1 focus:ring-[#ea580c] transition-colors"
+        />
+        <button id="submit-btn" onclick="submitAllWork()" class="bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-[14px] px-8 py-2.5 rounded-md shadow-md transition-colors uppercase tracking-wide">
+            Nộp toàn bộ bài làm
+        </button>
+    </footer>
+
+    <script>
+        // === DÁN ĐƯỜNG LINK GOOGLE APPS SCRIPT CỦA THẦY VÀO ĐÂY ===
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzid5Ldy0apZ8-DSI7g5HvSSd8dFlSrXo0zEYf2nUPicaOsnoJhF9DUlSQAnP3KxFlr/exec";
+
+        // --- DATA BÀI TẬP NỐI CỘT ---
+        const MATCHING_GROUPS = [
+            {
+                id: 'group1',
+                words: [
+                    { id: 'match-g1-A', label: 'A', text: 'Bloom' },
+                    { id: 'match-g1-B', label: 'B', text: 'Mixed-use project' },
+                    { id: 'match-g1-C', label: 'C', text: 'Partial' },
+                    { id: 'match-g1-D', label: 'D', text: 'Mayor' }
+                ],
+                meanings: [
+                    { num: '1', text: 'Một phần' },
+                    { num: '2', text: 'Thị trưởng' },
+                    { num: '3', text: 'Nở hoa' },
+                    { num: '4', text: 'Dự án đa chức năng' }
+                ]
+            },
+            {
+                id: 'group2',
+                words: [
+                    { id: 'match-g2-A', label: 'A', text: 'Substantial' },
+                    { id: 'match-g2-B', label: 'B', text: 'Coupon' },
+                    { id: 'match-g2-C', label: 'C', text: 'Appreciate' },
+                    { id: 'match-g2-D', label: 'D', text: 'Wrecking ball' }
+                ],
+                meanings: [
+                    { num: '1', text: 'Phiếu giảm giá' },
+                    { num: '2', text: 'Quả cầu phá dỡ' },
+                    { num: '3', text: 'Đáng kể' },
+                    { num: '4', text: 'Đánh giá cao' }
+                ]
+            },
+            {
+                id: 'group3',
+                words: [
+                    { id: 'match-g3-A', label: 'A', text: 'Press' },
+                    { id: 'match-g3-B', label: 'B', text: 'Tear down' },
+                    { id: 'match-g3-C', label: 'C', text: 'Shade' },
+                    { id: 'match-g3-D', label: 'D', text: 'Ceremony' }
+                ],
+                meanings: [
+                    { num: '1', text: 'Bóng râm' },
+                    { num: '2', text: 'Báo chí' },
+                    { num: '3', text: 'Buổi lễ' },
+                    { num: '4', text: 'Phá bỏ' }
+                ]
+            },
+            {
+                id: 'group4',
+                words: [
+                    { id: 'match-g4-A', label: 'A', text: 'Hanging plant' },
+                    { id: 'match-g4-B', label: 'B', text: 'Pose' },
+                    { id: 'match-g4-C', label: 'C', text: 'Involvement' },
+                    { id: 'match-g4-D', label: 'D', text: 'Do best in' }
+                ],
+                meanings: [
+                    { num: '1', text: 'Sự tham gia' },
+                    { num: '2', text: 'Phát triển tốt nhất trong' },
+                    { num: '3', text: 'Cây treo' },
+                    { num: '4', text: 'Tạo dáng' }
+                ]
+            },
+            {
+                id: 'group5',
+                words: [
+                    { id: 'match-g5-A', label: 'A', text: 'Plenty of' },
+                    { id: 'match-g5-B', label: 'B', text: 'Back patio area' },
+                    { id: 'match-g5-C', label: 'C', text: 'Demolition' }
+                ],
+                meanings: [
+                    { num: '1', text: 'Sự phá dỡ' },
+                    { num: '2', text: 'Nhiều, rất nhiều' },
+                    { num: '3', text: 'Khu sân hiên sau nhà' }
+                ]
+            }
+        ];
+
+        // --- DATA ĐÁP ÁN ĐÚNG ---
+        window.ANSWERS = {
+            'trac-nghiem': {
+                'trac-nghiem-1': 'B', 'trac-nghiem-2': 'C', 'trac-nghiem-3': 'C', 'trac-nghiem-4': 'B',
+                'trac-nghiem-5': 'D', 'trac-nghiem-6': 'A', 'trac-nghiem-7': 'A', 'trac-nghiem-8': 'D',
+                'trac-nghiem-9': 'D', 'trac-nghiem-10': 'A', 'trac-nghiem-11': 'B', 'trac-nghiem-12': 'C',
+                'trac-nghiem-13': 'B', 'trac-nghiem-14': 'D', 'trac-nghiem-15': 'C', 'trac-nghiem-16': 'A',
+                'trac-nghiem-17': 'D', 'trac-nghiem-18': 'D', 'trac-nghiem-19': 'C'
+            },
+            'noi-cot': {
+                'match-g1-A': '3', 'match-g1-B': '4', 'match-g1-C': '1', 'match-g1-D': '2',
+                'match-g2-A': '3', 'match-g2-B': '1', 'match-g2-C': '4', 'match-g2-D': '2',
+                'match-g3-A': '2', 'match-g3-B': '4', 'match-g3-C': '1', 'match-g3-D': '3',
+                'match-g4-A': '3', 'match-g4-B': '4', 'match-g4-C': '1', 'match-g4-D': '2',
+                'match-g5-A': '2', 'match-g5-B': '3', 'match-g5-C': '1'
+            },
+            'doc-hieu': {
+                'doc-hieu-1': 'mayor', 'doc-hieu-2': 'mixed-use project', 'doc-hieu-3': 'ceremony',
+                'doc-hieu-4': 'involvement', 'doc-hieu-5': 'substantial', 'doc-hieu-6': 'press',
+                'doc-hieu-7': 'pose', 'doc-hieu-8': 'demolition', 'doc-hieu-9': 'wrecking ball',
+                'doc-hieu-10': 'tear down', 'doc-hieu-11': 'partial', 'doc-hieu-12': 'appreciate',
+                'doc-hieu-13': 'back patio area', 'doc-hieu-14': 'plenty of', 'doc-hieu-15': 'shade',
+                'doc-hieu-16': 'hanging plant', 'doc-hieu-17': 'bloom', 'doc-hieu-18': 'do best in',
+                'doc-hieu-19': 'coupon'
+            }
+        };
+
+        const escapeHtml = (unsafe) => {
+            return (unsafe || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        };
+
+        // --- TÍNH NĂNG PHÁT ÂM THANH (WEB SPEECH API) ---
+        window.playAudio = function(text) {
+            if (!('speechSynthesis' in window)) {
+                alert("Trình duyệt của bạn không hỗ trợ tính năng đọc âm thanh.");
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.pitch = 1.0; 
+            utterance.rate = 0.9;  
+
+            const voices = window.speechSynthesis.getVoices();
+            const ukVoice = voices.find(v => (v.lang === 'en-GB' || v.lang === 'en_GB') && v.name.toLowerCase().includes('female'))
+                         || voices.find(v => v.lang === 'en-GB' || v.lang === 'en_GB')
+                         || voices.find(v => v.lang.startsWith('en'));
+
+            if (ukVoice) {
+                utterance.voice = ukVoice;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        };
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        // --- DỮ LIỆU TỪ VỰNG CHỦ ĐỀ MỚI ---
+        const VOCAB_LIST = [
+            { word: 'Mayor', type: 'n', vi: 'Thị trưởng', phonetic: '/mɛər/', example: "The <strong>mayor</strong> gave a speech at the event." },
+            { word: 'Ceremony', type: 'n', vi: 'Buổi lễ', phonetic: '/ˈserɪməni/', example: "The opening <strong>ceremony</strong> was beautiful." },
+            { word: 'Demolition', type: 'n', vi: 'Sự phá dỡ', phonetic: '/ˌdeməˈlɪʃn/', example: "The <strong>demolition</strong> of the old building starts tomorrow." },
+            { word: 'Appreciate', type: 'v', vi: 'Đánh giá cao, trân trọng', phonetic: '/əˈpriːʃieɪt/', example: "I really <strong>appreciate</strong> your help." },
+            { word: 'Involvement', type: 'n', vi: 'Sự tham gia', phonetic: '/ɪnˈvɒlvmənt/', example: "Thank you for your <strong>involvement</strong> in the project." },
+            { word: 'Substantial', type: 'adj', vi: 'Đáng kể, lớn', phonetic: '/səbˈstænʃl/', example: "There is a <strong>substantial</strong> difference between the two plans." },
+            { word: 'Tear down', type: 'v', vi: 'Phá bỏ, đập bỏ', phonetic: '/ˈter daʊn/', example: "They will <strong>tear down</strong> the old hospital." },
+            { word: 'Mixed-use project', type: 'n', vi: 'Dự án đa chức năng', phonetic: '/mɪkst-juːz ˈprɒdʒekt/', example: "The new <strong>mixed-use project</strong> includes shops and apartments." },
+            { word: 'Press', type: 'n', vi: 'Báo chí, truyền thông', phonetic: '/pres/', example: "The <strong>press</strong> was invited to the event." },
+            { word: 'Pose', type: 'v', vi: 'Tạo dáng', phonetic: '/pəʊz/', example: "Please <strong>pose</strong> for a photograph." },
+            { word: 'Wrecking ball', type: 'n', vi: 'Quả cầu phá dỡ', phonetic: '/ˈrekɪŋ bɔːl/', example: "A <strong>wrecking ball</strong> is used to destroy large buildings." },
+            { word: 'Hanging plant', type: 'n', vi: 'Cây treo', phonetic: '/ˈhæŋɪŋ plænt/', example: "She bought a beautiful <strong>hanging plant</strong> for the balcony." },
+            { word: 'Coupon', type: 'n', vi: 'Phiếu giảm giá', phonetic: '/ˈkuːpɒn/', example: "I used a <strong>coupon</strong> to get a discount." },
+            { word: 'Back patio area', type: 'n phr', vi: 'Khu sân hiên phía sau nhà', phonetic: '/bæk ˈpætiəʊ ˈeəriə/', example: "We had lunch in the <strong>back patio area</strong>." },
+            { word: 'Bloom', type: 'v', vi: 'Nở hoa', phonetic: '/bluːm/', example: "These flowers <strong>bloom</strong> in spring." },
+            { word: 'Plenty of', type: 'det phr', vi: 'Nhiều, rất nhiều', phonetic: '/ˈplenti əv/', example: "Don't worry, we have <strong>plenty of</strong> time." },
+            { word: 'Shade', type: 'n', vi: 'Bóng râm', phonetic: '/ʃeɪd/', example: "Let's sit in the <strong>shade</strong> of that large tree." },
+            { word: 'Partial', type: 'a', vi: 'Một phần', phonetic: '/ˈpɑːʃl/', example: "The operation was only a <strong>partial</strong> success." },
+            { word: 'Do best in', type: 'phrs', vi: 'Phát triển tốt nhất trong', phonetic: '/duː best ɪn/', example: "These plants <strong>do best in</strong> direct sunlight." }
+        ];
+
+        // --- DỮ LIỆU CÂU HỎI TỪ VỰNG ---
+        const VOCAB_QUESTIONS = VOCAB_LIST.map(item => {
+            const blanks = [];
+            const word = item.word.toUpperCase();
+            let blankCount = 0;
+            for (let i = 1; i < word.length; i += 2) {
+                if (word[i] !== ' ' && blankCount < 3) {
+                    blanks.push(i);
+                    blankCount++;
+                }
+            }
+            if (blanks.length === 0 && word.replace(/ /g, '').length > 0) {
+                blanks.push(word.search(/[A-Z]/));
+            }
+            return { vi: item.vi + ' (' + item.type + ')', word: word, blanks: blanks };
+        });
+
+        function shuffleArray(array) {
+            const newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        }
+
+        // --- GLOBAL STATE ---
+        let activeTabId = 'vocabulary';
+        let splitRatio = 50;
+        
+        let vocabQuizState = 'idle';
+        let currentQIndex = 0;
+        let timeLeft = 10;
+        let quizTimer = null;
+        window.isTransitioning = false; 
+        let shuffledVocabQuestions = [];
+        window.vocabResults = []; 
+
+        // --- DOM ELEMENTS ---
+        const tabsContainer = document.getElementById('tabs-container');
+        const headerTitle = document.getElementById('header-title');
+        const headerSubtitle = document.getElementById('header-subtitle');
+        const leftPanel = document.getElementById('left-panel');
+        const rightPanel = document.getElementById('right-panel');
+        const resizer = document.getElementById('resizer');
+        const mainContainer = document.getElementById('main-container');
+
+        // --- QUIZ LOGIC ---
+        function startTimer() {
+            clearInterval(quizTimer);
+            quizTimer = setInterval(() => {
+                if (vocabQuizState === 'playing' && !window.isTransitioning) {
+                    timeLeft--;
+                    if (timeLeft <= 0) {
+                        checkWord(); 
+                    } else {
+                        updateTimerUI(); 
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const timerText = document.getElementById('quiz-timer-text');
+            if (timerText) timerText.textContent = timeLeft + 's';
+        }
+
+        window.handleStartQuiz = function() {
+            if (window.isSubmitted) return; 
+            vocabQuizState = 'playing';
+            currentQIndex = 0;
+            timeLeft = 10;
+            window.isTransitioning = false;
+            window.vocabResults = []; 
+            shuffledVocabQuestions = shuffleArray(VOCAB_QUESTIONS);
+            startTimer();
+            renderApp();
+            focusFirstBlank();
+        };
+
+        window.handleAnswer = function() {
+            const nextIndex = currentQIndex + 1;
+            if (nextIndex === shuffledVocabQuestions.length) {
+                vocabQuizState = 'finished';
+                clearInterval(quizTimer);
+            } else {
+                currentQIndex = nextIndex;
+                timeLeft = 10;
+            }
+            renderApp();
+            if(vocabQuizState === 'playing') focusFirstBlank();
+        };
+
+        window.focusFirstBlank = function() {
+            setTimeout(() => {
+                if (vocabQuizState === 'playing') {
+                    const q = shuffledVocabQuestions[currentQIndex];
+                    if (q && q.blanks.length > 0) {
+                        const firstBlank = document.getElementById(`blank-${currentQIndex}-${q.blanks[0]}`);
+                        if (firstBlank) {
+                            firstBlank.focus();
+                            firstBlank.select();
+                        }
+                    }
+                }
+            }, 100);
+        };
+
+        window.checkWord = function() {
+            if (window.isTransitioning) return;
+            window.isTransitioning = true;
+            
+            const q = shuffledVocabQuestions[currentQIndex];
+            let isCorrect = true;
+            let isEmpty = true;
+            let userWord = '';
+            
+            q.word.split('').forEach((char, index) => {
+                if (q.blanks.includes(index)) {
+                    const input = document.getElementById(`blank-${currentQIndex}-${index}`);
+                    const val = input ? input.value.toUpperCase() : '';
+                    if (val !== char.toUpperCase()) isCorrect = false;
+                    if (val !== '') isEmpty = false;
+                    userWord += val === '' ? '_' : val; 
+                } else {
+                    userWord += char;
+                }
+            });
+
+            const status = isCorrect ? 'correct' : (isEmpty ? 'skipped' : 'wrong');
+
+            window.vocabResults.push({
+                word: q.word,
+                vi: q.vi,
+                isCorrect: isCorrect,
+                status: status,
+                userWord: userWord
+            });
+
+            const feedbackMsg = document.getElementById('feedback-msg');
+
+            if (isCorrect) {
+                if (feedbackMsg) {
+                    feedbackMsg.textContent = 'Chính xác! 🎉';
+                    feedbackMsg.className = 'h-6 mt-6 text-center font-bold text-[18px] text-green-600 animate-fade-in';
+                }
+                q.blanks.forEach(index => {
+                    const input = document.getElementById(`blank-${currentQIndex}-${index}`);
+                    if(input) {
+                        input.classList.remove('border-[#c7d2fe]', 'focus:border-[#5850ec]', 'text-[#312e81]');
+                        input.classList.add('border-green-500', 'text-green-700', 'bg-green-50');
+                    }
+                });
+            } else {
+                if (feedbackMsg) {
+                    feedbackMsg.textContent = 'Chưa đúng! ❌';
+                    feedbackMsg.className = 'h-6 mt-6 text-center font-bold text-[18px] text-red-600 animate-fade-in';
+                }
+                q.blanks.forEach(index => {
+                    const input = document.getElementById(`blank-${currentQIndex}-${index}`);
+                    if(input) {
+                        input.classList.remove('border-[#c7d2fe]', 'focus:border-[#5850ec]', 'text-[#312e81]');
+                        input.classList.add('border-red-500', 'text-red-700', 'bg-red-50');
+                    }
+                });
+            }
+
+            setTimeout(() => {
+                window.isTransitioning = false;
+                handleAnswer();
+            }, 1000);
+        };
+
+        window.handleInputFocus = function(e) {
+            e.target.select();
+        };
+
+        window.handleInput = function(e, index, blanks) {
+            e.target.value = e.target.value.toUpperCase();
+            if (e.target.value.length === 1) {
+                const currentIndexInBlanks = blanks.indexOf(index);
+                if (currentIndexInBlanks < blanks.length - 1) {
+                    const nextIndex = blanks[currentIndexInBlanks + 1];
+                    const nextInput = document.getElementById(`blank-${currentQIndex}-${nextIndex}`);
+                    if (nextInput) {
+                        nextInput.focus();
+                        nextInput.select();
+                    }
+                }
+            }
+        };
+
+        window.handleKeyDown = function(e, index, blanks) {
+            if (e.key === 'Backspace') {
+                if (e.target.value === '') {
+                    e.preventDefault();
+                    const currentIndexInBlanks = blanks.indexOf(index);
+                    if (currentIndexInBlanks > 0) {
+                        const prevIndex = blanks[currentIndexInBlanks - 1];
+                        const prevInput = document.getElementById(`blank-${currentQIndex}-${prevIndex}`);
+                        if (prevInput) {
+                            prevInput.focus();
+                            prevInput.select();
+                        }
+                    }
+                }
+            } else if (e.key === 'Enter') {
+                checkWord();
+            }
+        };
+
+        // --- RENDER HELPERS ---
+        function getVocabRightContent() {
+            if (vocabQuizState === 'idle') {
+                return `
+                <div class="p-6 bg-white min-h-full flex flex-col">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-slate-500 font-bold text-[14px] tracking-wide uppercase">
+                            <svg class="w-5 h-5 mr-2 text-[#5850ec]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                            PHẦN LÀM BÀI
+                        </div>
+                    </div>
+                    <div class="flex-1 border border-orange-50 bg-[#fffbf4] rounded-[24px] p-8 shadow-sm flex flex-col items-center justify-center text-center mx-auto w-full max-w-2xl my-auto max-h-[400px]">
+                        <div class="w-[72px] h-[72px] bg-white rounded-full border border-orange-100 flex items-center justify-center mb-5 shadow-sm">
+                            <svg class="w-8 h-8 text-[#ed6205]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                        </div>
+                        <h2 class="text-[28px] font-bold text-[#111827] mb-3 tracking-tight">Kiểm tra phản xạ nhanh</h2>
+                        <p class="text-[16px] text-gray-500 mb-8">Trả lời nghĩa tiếng Anh của từ vựng trong vòng <strong class="text-[#ed6205]">10 giây</strong>.</p>
+                        ${window.isSubmitted 
+                            ? `<div class="text-red-500 font-bold">Bài làm đã kết thúc và được nộp.</div>` 
+                            : `<button onclick="handleStartQuiz()" class="bg-[#5850ec] text-white font-bold text-[16px] px-10 py-3 rounded-full shadow-md hover:bg-[#4f46e5] transition-colors">Bắt đầu ngay</button>`
+                        }
+                    </div>
+                </div>`;
+            } 
+            
+            if (vocabQuizState === 'playing') {
+                const q = shuffledVocabQuestions[currentQIndex];
+                let wordHtml = '';
+                for (let i = 0; i < q.word.length; i++) {
+                    const char = q.word[i];
+                    if (char === ' ') {
+                        wordHtml += `<div class="w-4 sm:w-6"></div>`;
+                    } else if (q.blanks.includes(i)) {
+                        wordHtml += `<input type="text" id="blank-${currentQIndex}-${i}" maxlength="1" 
+                            class="w-10 sm:w-12 h-14 bg-transparent border-b-[3px] border-[#c7d2fe] focus:border-[#5850ec] text-center text-[28px] sm:text-[36px] font-medium text-[#312e81] outline-none uppercase transition-colors pb-1 mx-0.5 sm:mx-1 rounded-t-md"
+                            onfocus="handleInputFocus(event)"
+                            oninput="handleInput(event, ${i}, [${q.blanks.join(',')}])"
+                            onkeydown="handleKeyDown(event, ${i}, [${q.blanks.join(',')}])"
+                            autocomplete="off" spellcheck="false"
+                        >`;
+                    } else {
+                        wordHtml += `<span class="text-[28px] sm:text-[36px] font-medium text-[#312e81] flex items-center justify-center w-10 sm:w-12 h-14 pb-1 mx-0.5 sm:mx-1 border-b-[3px] border-transparent">${char}</span>`;
+                    }
+                }
+
+                return `
+                <div class="p-6 bg-white min-h-full flex flex-col">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-slate-500 font-bold text-[14px] tracking-wide uppercase">
+                            <svg class="w-5 h-5 mr-2 text-[#5850ec]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                            PHẦN LÀM BÀI
+                        </div>
+                    </div>
+                    <div class="border border-gray-200 rounded-[32px] p-8 shadow-sm bg-white flex-1 flex flex-col max-h-[500px] my-auto">
+                        <div class="flex justify-between items-center mb-6 shrink-0">
+                            <h4 class="text-[19px] font-bold text-gray-900">Câu ${currentQIndex + 1} / ${shuffledVocabQuestions.length}</h4>
+                            <div class="flex items-center gap-2 border border-[#fbdabb] bg-[#fffbf8] px-4 py-1.5 rounded-full shadow-sm">
+                                <svg class="w-5 h-5 text-[#ed6205]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v4l2 2" />
+                                </svg>
+                                <span id="quiz-timer-text" class="font-bold text-[16px] text-[#ed6205]">${timeLeft}s</span>
+                            </div>
+                        </div>
+                        <div class="flex-1 flex flex-col items-center justify-center w-full">
+                            <h3 class="text-[15px] font-bold text-[#475569] uppercase tracking-[0.1em] mb-4 text-center">${q.vi}</h3>
+                            <div class="w-full max-w-2xl bg-[#f8f9ff] rounded-[24px] py-14 px-2 sm:px-8 flex flex-col justify-center items-center mb-8 overflow-hidden">
+                                <div class="flex justify-center items-center w-full px-2">
+                                    ${wordHtml}
+                                </div>
+                                <div id="feedback-msg" class="h-6 mt-6"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (vocabQuizState === 'finished') {
+                const correctVocabCount = window.vocabResults.filter(r => r.isCorrect).length;
+                const totalVocab = window.vocabResults.length;
+                
+                const resultsHtml = window.vocabResults.map((item, idx) => `
+                    <div class="p-4 rounded-xl border ${item.isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-4 overflow-hidden">
+                            <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${item.isCorrect ? 'bg-green-200 text-green-700' : 'bg-red-200 text-red-700'} shrink-0">${idx + 1}</span>
+                            <div class="text-left">
+                                <div class="font-bold text-[16px] ${item.isCorrect ? 'text-green-800' : 'text-red-800'} uppercase tracking-wide">${item.word}</div>
+                                <div class="text-[14px] text-gray-600 mt-0.5">${item.vi}</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end shrink-0">
+                            <span class="font-bold text-[20px] ml-2 ${item.isCorrect ? 'text-green-600' : 'text-red-600'}">${item.isCorrect ? '✓' : '✗'}</span>
+                            ${item.status === 'skipped' ? '<span class="text-[12px] text-red-500 font-medium mt-1">Chưa làm</span>' : ''}
+                            ${item.status === 'wrong' ? `<span class="text-[12px] text-red-500 font-medium mt-1 tracking-wide">Sai: <span class="font-semibold line-through opacity-80">${escapeHtml(item.userWord)}</span></span>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+
+                return `
+                <div class="p-6 bg-white min-h-full flex flex-col">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-slate-500 font-bold text-[14px] tracking-wide uppercase">
+                            <svg class="w-5 h-5 mr-2 text-[#5850ec]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                            KẾT QUẢ BÀI TẬP ĐIỀN TỪ
+                        </div>
+                    </div>
+                    <div class="flex-1 border border-gray-100 bg-gray-50 rounded-[24px] p-6 shadow-sm flex flex-col items-center text-center mx-auto w-full max-w-2xl">
+                        <div class="w-[64px] h-[64px] bg-white rounded-full flex items-center justify-center mb-3 shadow-sm text-[#5850ec]">
+                            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <h2 class="text-[24px] font-bold text-gray-800 mb-2 tracking-tight">Hoàn thành bài kiểm tra!</h2>
+                        <p class="text-[15px] text-gray-600 mb-4">Bạn đã trả lời đúng <strong class="text-green-600 text-[18px]">${correctVocabCount}/${totalVocab}</strong> câu hỏi phản xạ từ vựng.</p>
+                        
+                        <div class="w-full bg-white rounded-2xl p-4 shadow-sm border border-gray-200 flex-1 overflow-hidden flex flex-col min-h-[300px]">
+                            <div class="overflow-y-auto conv-scrollbar pr-3 h-full flex-1 w-full text-left">
+                                <div class="flex flex-col gap-3 w-full pb-4">
+                                    ${resultsHtml}
+                                </div>
+                            </div>
+                        </div>
+
+                        ${!window.isSubmitted ? `
+                        <button onclick="handleStartQuiz()" class="mt-6 bg-[#5850ec] text-white font-bold text-[15px] px-8 py-2.5 rounded-full shadow-md hover:bg-[#4f46e5] transition-colors shrink-0">
+                            Làm lại từ đầu
+                        </button>
+                        ` : ''}
+                    </div>
+                </div>`;
+            }
+        }
+
+        const TABS_DATA = [
+            {
+                id: 'vocabulary', label: 'Từ vựng', title: 'VOCABULARY LIST', subtitle: 'VOCABULARY PREPARATION',
+                leftContentFn: () => {
+                    const listHtml = VOCAB_LIST.map(item => `
+                    <div class="border border-[#5850ec] rounded-[24px] p-5 sm:p-6 bg-white relative shadow-sm hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-baseline flex-wrap gap-x-3 gap-y-1 pr-14">
+                                <span class="text-[22px] sm:text-[24px] font-bold text-[#312e81]">${item.word}</span>
+                                <span class="text-[#8492a6] text-[16px] sm:text-[18px] font-normal">${item.phonetic}</span>
+                                <span class="font-bold text-[16px] sm:text-[18px] text-[#ed6205]">(${item.type})</span>
+                            </div>
+                            <button onclick="playAudio('${item.word.replace(/'/g, "\\'")}')" class="absolute right-4 sm:right-6 top-4 sm:top-5 w-10 h-10 bg-[#f4f3ff] rounded-full flex items-center justify-center text-[#5850ec] hover:bg-[#ebe9fe] transition-colors shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                                  <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM18.584 5.106a.75.75 0 011.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 11-1.06-1.06 8.25 8.25 0 000-11.668.75.75 0 010-1.06z" />
+                                  <path d="M15.932 7.757a.75.75 0 011.061 0 6 6 0 010 8.486.75.75 0 01-1.06-1.061 4.5 4.5 0 000-6.364.75.75 0 010-1.06z" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="mb-4 text-[17px] sm:text-[18px] font-bold text-gray-900">
+                            : ${item.vi}
+                        </div>
+                        <div class="flex">
+                            <div class="w-[3px] bg-[#ebd173] mr-3 sm:mr-4 shrink-0 rounded-full"></div>
+                            <div class="text-[#4a5568] text-[16px] sm:text-[17px]">
+                                <span class="font-bold text-[#ed6205] mr-2">Ví dụ:</span>
+                                ${item.example}
+                            </div>
+                        </div>
+                    </div>
+                    `).join('');
+
+                    return `
+                    <div class="p-4 sm:p-6 bg-white min-h-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 sticky top-0 bg-white z-10 pt-2 shrink-0">
+                            <div class="flex items-center text-[#c2410c] font-bold text-[15px] tracking-wide uppercase border-l-4 border-[#c2410c] pl-3">
+                                TỪ VỰNG TRỌNG TÂM (${VOCAB_LIST.length} TỪ)
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            ${listHtml}
+                        </div>
+                    </div>`;
+                },
+                rightContentFn: getVocabRightContent
+            },
+            {
+                id: 'trac-nghiem', label: 'Trắc nghiệm', title: 'MULTIPLE CHOICE', subtitle: 'PRACTICE EXERCISES',
+                leftContent: `
+                <div class="p-6 bg-white min-h-full">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-[#c2410c] font-bold text-[15px] tracking-wide uppercase border-l-4 border-[#c2410c] pl-3">
+                            HƯỚNG DẪN BÀI TRẮC NGHIỆM
+                        </div>
+                    </div>
+                    <div class="border border-orange-100 bg-[#fffbf4] rounded-[24px] p-6 shadow-sm">
+                        <h3 class="text-[18px] font-bold text-gray-900 mb-2">Bài tập Trắc nghiệm (Multiple Choice).</h3>
+                        <p class="text-[#4a5568] text-[16px] leading-relaxed mb-4">
+                            Chọn đáp án có nghĩa phù hợp nhất để điền vào chỗ trống. <em class="text-gray-500">(Lưu ý: Các đáp án trong cùng một câu đều có chung từ loại).</em>
+                        </p>
+                        <ul class="space-y-4 text-[#4a5568] text-[16px] leading-relaxed">
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Đọc kỹ câu hỏi ở <strong>Phần làm bài</strong> cột bên phải.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Nhấn chọn 1 đáp án chính xác nhất trong số các lựa chọn (A, B, C, D).</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Hệ thống tự động lưu các đáp án bạn chọn. Bạn có thể thay đổi tùy ý trước khi bấm <strong>Nộp toàn bộ bài làm</strong>.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>`,
+                rightContentFn: () => {
+                    const questions = [
+                        { id: 'trac-nghiem-1', title: 'Câu 1', text: 'She decorated her balcony with a beautiful ________.', options: [ { val: 'A', text: 'wrecking ball' }, { val: 'B', text: 'hanging plant' }, { val: 'C', text: 'shade' }, { val: 'D', text: 'involvement' } ]},
+                        { id: 'trac-nghiem-2', title: 'Câu 2', text: 'Thank you for your active ________ in the community event.', options: [ { val: 'A', text: 'shade' }, { val: 'B', text: 'hanging plant' }, { val: 'C', text: 'involvement' }, { val: 'D', text: 'press' } ]},
+                        { id: 'trac-nghiem-3', title: 'Câu 3', text: 'The operation was only a ________ success, not a complete one.', options: [ { val: 'A', text: 'plenty of' }, { val: 'B', text: 'substantial' }, { val: 'C', text: 'partial' }, { val: 'D', text: 'mixed-use project' } ]},
+                        { id: 'trac-nghiem-4', title: 'Câu 4', text: 'They held a grand opening ________ for the new bridge.', options: [ { val: 'A', text: 'demolition' }, { val: 'B', text: 'ceremony' }, { val: 'C', text: 'press' }, { val: 'D', text: 'involvement' } ]},
+                        { id: 'trac-nghiem-5', title: 'Câu 5', text: 'Members of the ________ were invited to ask questions.', options: [ { val: 'A', text: 'mayor' }, { val: 'B', text: 'coupon' }, { val: 'C', text: 'shade' }, { val: 'D', text: 'press' } ]},
+                        { id: 'trac-nghiem-6', title: 'Câu 6', text: 'These roses usually ________ in the early spring.', options: [ { val: 'A', text: 'bloom' }, { val: 'B', text: 'appreciate' }, { val: 'C', text: 'tear down' }, { val: 'D', text: 'pose' } ]},
+                        { id: 'trac-nghiem-7', title: 'Câu 7', text: 'The city\'s ________ announced the new policy today.', options: [ { val: 'A', text: 'mayor' }, { val: 'B', text: 'shade' }, { val: 'C', text: 'coupon' }, { val: 'D', text: 'ceremony' } ]},
+                        { id: 'trac-nghiem-8', title: 'Câu 8', text: 'The city plans to ________ the abandoned factory.', options: [ { val: 'A', text: 'appreciate' }, { val: 'B', text: 'bloom' }, { val: 'C', text: 'pose' }, { val: 'D', text: 'tear down' } ]},
+                        { id: 'trac-nghiem-9', title: 'Câu 9', text: 'These tropical plants ________ warm, humid environments.', options: [ { val: 'A', text: 'appreciate' }, { val: 'B', text: 'tear down' }, { val: 'C', text: 'bloom' }, { val: 'D', text: 'do best in' } ]},
+                        { id: 'trac-nghiem-10', title: 'Câu 10', text: 'A massive ________ was used to destroy the concrete walls.', options: [ { val: 'A', text: 'wrecking ball' }, { val: 'B', text: 'hanging plant' }, { val: 'C', text: 'coupon' }, { val: 'D', text: 'press' } ]},
+                        { id: 'trac-nghiem-11', title: 'Câu 11', text: 'We highly ________ your hard work on this project.', options: [ { val: 'A', text: 'tear down' }, { val: 'B', text: 'appreciate' }, { val: 'C', text: 'bloom' }, { val: 'D', text: 'pose' } ]},
+                        { id: 'trac-nghiem-12', title: 'Câu 12', text: 'Don\'t worry, we still have ________ time to finish the work.', options: [ { val: 'A', text: 'partial' }, { val: 'B', text: 'mixed-use project' }, { val: 'C', text: 'plenty of' }, { val: 'D', text: 'substantial' } ]},
+                        { id: 'trac-nghiem-13', title: 'Câu 13', text: 'The new ________ includes apartments, shops, and offices.', options: [ { val: 'A', text: 'back patio area' }, { val: 'B', text: 'mixed-use project' }, { val: 'C', text: 'wrecking ball' }, { val: 'D', text: 'ceremony' } ]},
+                        { id: 'trac-nghiem-14', title: 'Câu 14', text: 'We had a barbecue with friends in the ________.', options: [ { val: 'A', text: 'wrecking ball' }, { val: 'B', text: 'mixed-use project' }, { val: 'C', text: 'mayor' }, { val: 'D', text: 'back patio area' } ]},
+                        { id: 'trac-nghiem-15', title: 'Câu 15', text: 'The ________ of the old stadium will begin next week.', options: [ { val: 'A', text: 'coupon' }, { val: 'B', text: 'shade' }, { val: 'C', text: 'demolition' }, { val: 'D', text: 'mayor' } ]},
+                        { id: 'trac-nghiem-16', title: 'Câu 16', text: 'Let\'s sit in the ________ of that large tree.', options: [ { val: 'A', text: 'shade' }, { val: 'B', text: 'press' }, { val: 'C', text: 'coupon' }, { val: 'D', text: 'demolition' } ]},
+                        { id: 'trac-nghiem-17', title: 'Câu 17', text: 'The models were asked to ________ for the photographer.', options: [ { val: 'A', text: 'appreciate' }, { val: 'B', text: 'tear down' }, { val: 'C', text: 'bloom' }, { val: 'D', text: 'pose' } ]},
+                        { id: 'trac-nghiem-18', title: 'Câu 18', text: 'There is a ________ difference between the two proposals.', options: [ { val: 'A', text: 'partial' }, { val: 'B', text: 'plenty of' }, { val: 'C', text: 'hanging plant' }, { val: 'D', text: 'substantial' } ]},
+                        { id: 'trac-nghiem-19', title: 'Câu 19', text: 'Don\'t forget to use this ________ to get a 10% discount.', options: [ { val: 'A', text: 'press' }, { val: 'B', text: 'ceremony' }, { val: 'C', text: 'coupon' }, { val: 'D', text: 'involvement' } ]}
+                    ];
+                    
+                    const explanations = {
+                        'trac-nghiem-1': { 
+                            wrong: 'Không chọn <strong>A. wrecking ball</strong> (n: quả cầu phá dỡ), <strong>C. shade</strong> (n: bóng râm), <strong>D. involvement</strong> (n: sự tham gia) vì không hợp nghĩa.', 
+                            correct: 'Chọn <strong>B. hanging plant</strong> (n: cây treo) vì phù hợp để trang trí (decorated) ban công (balcony).', 
+                            final: 'Chọn đáp án B. hanging plant', 
+                            translation: 'Cô ấy đã trang trí ban công của mình bằng một cây treo tuyệt đẹp.',
+                            vocab: '<strong>decorate</strong> (v): trang trí, <strong>balcony</strong> (n): ban công.'
+                        },
+                        'trac-nghiem-2': { 
+                            wrong: 'Không chọn <strong>A. shade</strong> (n: bóng râm), <strong>B. hanging plant</strong> (n: cây treo), <strong>D. press</strong> (n: báo chí) vì không hợp nghĩa.', 
+                            correct: 'Chọn <strong>C. involvement</strong> (n: sự tham gia) vì đi với tính từ "active" tạo thành cụm "sự tham gia tích cực" vào sự kiện.', 
+                            final: 'Chọn đáp án C. involvement', 
+                            translation: 'Cảm ơn sự tham gia tích cực của bạn vào sự kiện cộng đồng.',
+                            vocab: '<strong>active</strong> (adj): tích cực, <strong>community event</strong> (n phr): sự kiện cộng đồng.'
+                        },
+                        'trac-nghiem-3': { 
+                            wrong: 'Không chọn <strong>A. plenty of</strong> (det phr: nhiều), <strong>B. substantial</strong> (adj: đáng kể), <strong>D. mixed-use project</strong> (n: dự án đa chức năng) vì không tạo được sự đối lập ngữ nghĩa trong câu.', 
+                            correct: 'Chọn <strong>C. partial</strong> (adj: một phần) vì tạo sự tương phản trực tiếp với cụm "not a complete one" (không phải hoàn toàn).', 
+                            final: 'Chọn đáp án C. partial', 
+                            translation: 'Ca phẫu thuật chỉ là một thành công một phần, không phải là thành công hoàn toàn.',
+                            vocab: '<strong>operation</strong> (n): ca phẫu thuật/hoạt động, <strong>complete</strong> (adj): hoàn toàn, trọn vẹn.'
+                        },
+                        'trac-nghiem-4': { 
+                            wrong: 'Không chọn <strong>A. demolition</strong> (n: sự phá dỡ), <strong>C. press</strong> (n: báo chí), <strong>D. involvement</strong> (n: sự tham gia) vì không hợp ngữ cảnh khánh thành.', 
+                            correct: 'Chọn <strong>B. ceremony</strong> (n: buổi lễ) vì đi kèm với "grand opening" tạo thành cụm từ cố định "lễ khánh thành/khai trương hoành tráng".', 
+                            final: 'Chọn đáp án B. ceremony', 
+                            translation: 'Họ đã tổ chức một buổi lễ khánh thành hoành tráng cho cây cầu mới.',
+                            vocab: '<strong>hold</strong> (v): tổ chức, <strong>grand opening</strong> (n phr): sự kiện khai trương hoành tráng, <strong>bridge</strong> (n): cây cầu.'
+                        },
+                        'trac-nghiem-5': { 
+                            wrong: 'Không chọn <strong>A. mayor</strong> (n: thị trưởng), <strong>B. coupon</strong> (n: phiếu giảm giá), <strong>C. shade</strong> (n: bóng râm) vì không hợp ngữ cảnh. (Thị trưởng thường là người trả lời, không phải người được mời đặt câu hỏi).', 
+                            correct: 'Chọn <strong>D. press</strong> (n: báo chí) vì "members of the press" (giới báo chí, phóng viên) là đối tượng thường được mời đến sự kiện để đặt câu hỏi.', 
+                            final: 'Chọn đáp án D. press', 
+                            translation: 'Các thành viên của giới báo chí đã được mời để đặt câu hỏi.',
+                            vocab: '<strong>member</strong> (n): thành viên, <strong>invite</strong> (v): mời.'
+                        },
+                        'trac-nghiem-6': { 
+                            wrong: 'Không chọn <strong>B. appreciate</strong> (v: đánh giá cao), <strong>C. tear down</strong> (v: phá bỏ), <strong>D. pose</strong> (v: tạo dáng) vì không hợp nghĩa khi chủ ngữ là loài hoa.', 
+                            correct: 'Chọn <strong>A. bloom</strong> (v: nở hoa) vì hành động này là đặc trưng tự nhiên của "roses" (hoa hồng) vào mùa xuân (spring).', 
+                            final: 'Chọn đáp án A. bloom', 
+                            translation: 'Những bông hồng này thường nở hoa vào đầu mùa xuân.',
+                            vocab: '<strong>rose</strong> (n): hoa hồng, <strong>early spring</strong> (n phr): đầu mùa xuân.'
+                        },
+                        'trac-nghiem-7': { 
+                            wrong: 'Không chọn <strong>B. shade</strong> (n: bóng râm), <strong>C. coupon</strong> (n: phiếu giảm giá), <strong>D. ceremony</strong> (n: buổi lễ) vì đây không phải là danh từ chỉ người có quyền hạn công bố chính sách.', 
+                            correct: 'Chọn <strong>A. mayor</strong> (n: thị trưởng) vì là người đứng đầu thành phố, phù hợp với hành động "announced" (công bố) chính sách mới.', 
+                            final: 'Chọn đáp án A. mayor', 
+                            translation: 'Thị trưởng thành phố đã công bố chính sách mới hôm nay.',
+                            vocab: '<strong>announce</strong> (v): công bố, <strong>policy</strong> (n): chính sách.'
+                        },
+                        'trac-nghiem-8': { 
+                            wrong: 'Không chọn <strong>A. appreciate</strong> (v: trân trọng), <strong>B. bloom</strong> (v: nở hoa), <strong>C. pose</strong> (v: tạo dáng) vì sai nghĩa hoàn toàn.', 
+                            correct: 'Chọn <strong>D. tear down</strong> (v: phá bỏ) vì tác động lên tân ngữ "abandoned factory" (nhà máy bị bỏ hoang) là một kế hoạch hợp lý của thành phố.', 
+                            final: 'Chọn đáp án D. tear down', 
+                            translation: 'Thành phố dự định phá bỏ nhà máy bị bỏ hoang.',
+                            vocab: '<strong>plan</strong> (v): lên kế hoạch, <strong>abandoned</strong> (adj): bị bỏ hoang, <strong>factory</strong> (n): nhà máy.'
+                        },
+                        'trac-nghiem-9': { 
+                            wrong: 'Không chọn <strong>A. appreciate</strong> (v: đánh giá cao), <strong>B. tear down</strong> (v: phá bỏ), <strong>C. bloom</strong> (v: nở hoa) vì sai cấu trúc (thiếu giới từ đi kèm với môi trường) và sai nghĩa.', 
+                            correct: 'Chọn <strong>D. do best in</strong> (phrs: phát triển tốt nhất trong) vì mô tả điều kiện sống lý tưởng cho "tropical plants" (cây nhiệt đới).', 
+                            final: 'Chọn đáp án D. do best in', 
+                            translation: 'Những loài cây nhiệt đới này phát triển tốt nhất trong môi trường ấm và ẩm.',
+                            vocab: '<strong>tropical</strong> (adj): nhiệt đới, <strong>humid</strong> (adj): ẩm ướt, <strong>environment</strong> (n): môi trường.'
+                        },
+                        'trac-nghiem-10': { 
+                            wrong: 'Không chọn <strong>B. hanging plant</strong> (n: cây treo), <strong>C. coupon</strong> (n: phiếu giảm giá), <strong>D. press</strong> (n: báo chí) vì không phải công cụ có khả năng phá hủy công trình.', 
+                            correct: 'Chọn <strong>A. wrecking ball</strong> (n: quả cầu phá dỡ) vì đây là dụng cụ hạng nặng chuyên dụng để "destroy" (phá hủy) những bức tường bê tông (concrete walls).', 
+                            final: 'Chọn đáp án A. wrecking ball', 
+                            translation: 'Một quả cầu phá dỡ khổng lồ đã được sử dụng để phá hủy các bức tường bê tông.',
+                            vocab: '<strong>massive</strong> (adj): to lớn, khổng lồ, <strong>destroy</strong> (v): phá hủy, <strong>concrete wall</strong> (n phr): bức tường bê tông.'
+                        },
+                        'trac-nghiem-11': { 
+                            wrong: 'Không chọn <strong>A. tear down</strong> (v: phá bỏ), <strong>C. bloom</strong> (v: nở hoa), <strong>D. pose</strong> (v: tạo dáng) vì không đi kèm được với tân ngữ "hard work".', 
+                            correct: 'Chọn <strong>B. appreciate</strong> (v: đánh giá cao, trân trọng) vì kết hợp với phó từ "highly" tạo thành cụm "đánh giá rất cao" công sức làm việc (hard work).', 
+                            final: 'Chọn đáp án B. appreciate', 
+                            translation: 'Chúng tôi đánh giá rất cao sự chăm chỉ của bạn trong dự án này.',
+                            vocab: '<strong>highly</strong> (adv): hết sức/mức độ cao, <strong>hard work</strong> (n phr): sự làm việc chăm chỉ.'
+                        },
+                        'trac-nghiem-12': { 
+                            wrong: 'Không chọn <strong>A. partial</strong> (adj: một phần), <strong>B. mixed-use project</strong> (n: dự án đa chức năng), <strong>D. substantial</strong> (adj: đáng kể) vì sai ngữ pháp hoặc không hợp nghĩa khi đứng trước "time" trong ngữ cảnh an ủi.', 
+                            correct: 'Chọn <strong>C. plenty of</strong> (det phr: nhiều, rất nhiều) đi kèm với danh từ "time" mang ý nghĩa khuyên nhủ "đừng lo lắng vì chúng ta còn dư dả thời gian".', 
+                            final: 'Chọn đáp án C. plenty of', 
+                            translation: 'Đừng lo lắng, chúng ta vẫn còn rất nhiều thời gian để hoàn thành công việc.',
+                            vocab: '<strong>worry</strong> (v): lo lắng, <strong>finish</strong> (v): hoàn thành.'
+                        },
+                        'trac-nghiem-13': { 
+                            wrong: 'Không chọn <strong>A. back patio area</strong> (n: khu sân hiên sau nhà), <strong>C. wrecking ball</strong> (n: quả cầu phá dỡ), <strong>D. ceremony</strong> (n: buổi lễ) vì những danh từ này không thể "bao gồm" tổ hợp căn hộ, văn phòng.', 
+                            correct: 'Chọn <strong>B. mixed-use project</strong> (n: dự án đa chức năng) vì theo đúng định nghĩa, loại dự án này tích hợp nhiều mục đích sử dụng như căn hộ (apartments), cửa hàng (shops) và văn phòng (offices).', 
+                            final: 'Chọn đáp án B. mixed-use project', 
+                            translation: 'Dự án đa chức năng mới bao gồm căn hộ, cửa hàng và văn phòng.',
+                            vocab: '<strong>include</strong> (v): bao gồm, <strong>apartment</strong> (n): căn hộ.'
+                        },
+                        'trac-nghiem-14': { 
+                            wrong: 'Không chọn <strong>A. wrecking ball</strong> (n: quả cầu phá dỡ), <strong>B. mixed-use project</strong> (n: dự án), <strong>C. mayor</strong> (n: thị trưởng) vì không phải là địa điểm để tổ chức ăn uống.', 
+                            correct: 'Chọn <strong>D. back patio area</strong> (n: khu sân hiên phía sau nhà) vì đây là không gian ngoài trời thông dụng và lý tưởng nhất để tổ chức tiệc nướng (barbecue).', 
+                            final: 'Chọn đáp án D. back patio area', 
+                            translation: 'Chúng tôi đã có một bữa tiệc nướng với bạn bè ở khu sân hiên phía sau nhà.',
+                            vocab: '<strong>barbecue</strong> (n): tiệc nướng ngoài trời.'
+                        },
+                        'trac-nghiem-15': { 
+                            wrong: 'Không chọn <strong>A. coupon</strong> (n: phiếu giảm giá), <strong>B. shade</strong> (n: bóng râm), <strong>D. mayor</strong> (n: thị trưởng) vì sai nghĩa.', 
+                            correct: 'Chọn <strong>C. demolition</strong> (n: sự phá dỡ) vì đây là hành động hợp lý nhất được áp dụng lên một "old stadium" (sân vận động cũ).', 
+                            final: 'Chọn đáp án C. demolition', 
+                            translation: 'Việc phá dỡ sân vận động cũ sẽ bắt đầu vào tuần tới.',
+                            vocab: '<strong>stadium</strong> (n): sân vận động, <strong>begin</strong> (v): bắt đầu.'
+                        },
+                        'trac-nghiem-16': { 
+                            wrong: 'Không chọn <strong>B. press</strong> (n: báo chí), <strong>C. coupon</strong> (n: phiếu giảm giá), <strong>D. demolition</strong> (n: sự phá dỡ) vì sai nghĩa.', 
+                            correct: 'Chọn <strong>A. shade</strong> (n: bóng râm) vì đây là thứ được tạo ra bởi "large tree" (cây lớn) và là nơi mọi người thường tìm đến để ngồi mát (sit in).', 
+                            final: 'Chọn đáp án A. shade', 
+                            translation: 'Hãy ngồi trong bóng râm của cái cây lớn kia.',
+                            vocab: '<strong>large</strong> (adj): lớn, to lớn.'
+                        },
+                        'trac-nghiem-17': { 
+                            wrong: 'Không chọn <strong>A. appreciate</strong> (v: trân trọng), <strong>B. tear down</strong> (v: phá bỏ), <strong>C. bloom</strong> (v: nở hoa) vì sai nghĩa hoàn cảnh.', 
+                            correct: 'Chọn <strong>D. pose</strong> (v: tạo dáng) vì đây là công việc đặc thù của người mẫu (models) khi làm việc với nhiếp ảnh gia (photographer).', 
+                            final: 'Chọn đáp án D. pose', 
+                            translation: 'Các người mẫu được yêu cầu tạo dáng cho nhiếp ảnh gia.',
+                            vocab: '<strong>model</strong> (n): người mẫu, <strong>photographer</strong> (n): nhiếp ảnh gia.'
+                        },
+                        'trac-nghiem-18': { 
+                            wrong: 'Không chọn <strong>A. partial</strong> (adj: một phần), <strong>B. plenty of</strong> (det: nhiều), <strong>C. hanging plant</strong> (n: cây treo) vì không kết hợp tự nhiên với danh từ "difference" để nhấn mạnh quy mô.', 
+                            correct: 'Chọn <strong>D. substantial</strong> (adj: đáng kể, lớn) dùng để bổ nghĩa, miêu tả mức độ to lớn/rõ rệt của "difference" (sự khác biệt) giữa hai đề xuất.', 
+                            final: 'Chọn đáp án D. substantial', 
+                            translation: 'Có một sự khác biệt đáng kể giữa hai đề xuất.',
+                            vocab: '<strong>difference</strong> (n): sự khác biệt, <strong>proposal</strong> (n): bản đề xuất.'
+                        },
+                        'trac-nghiem-19': { 
+                            wrong: 'Không chọn <strong>A. press</strong> (n: báo chí), <strong>B. ceremony</strong> (n: buổi lễ), <strong>D. involvement</strong> (n: sự tham gia) vì không có chức năng nào liên quan đến việc mua bán.', 
+                            correct: 'Chọn <strong>C. coupon</strong> (n: phiếu giảm giá) vì đây là vật dụng trực tiếp giúp bạn nhận được "discount" (sự giảm giá chiết khấu).', 
+                            final: 'Chọn đáp án C. coupon', 
+                            translation: 'Đừng quên sử dụng phiếu giảm giá này để được giảm 10%.',
+                            vocab: '<strong>forget</strong> (v): quên, <strong>discount</strong> (n): sự giảm giá, chiết khấu.'
+                        }
+                    };
+
+                    const qHtml = questions.map(q => {
+                        let optsHtml = q.options.map(opt => {
+                            const isChecked = window.appState.radios[q.id] === opt.val;
+                            const isCorrectOpt = window.ANSWERS['trac-nghiem'][q.id] === opt.val;
+                            
+                            let bgClass = 'bg-white';
+                            let borderClass = 'border-gray-200';
+                            let textClass = 'text-[#374151]';
+                            let strongClass = 'text-[#1f2937]';
+                            let iconHtml = '';
+                            let extraClass = '';
+                            
+                            if (window.isSubmitted) {
+                                const isSkipped = !window.appState.radios[q.id];
+                                if (isCorrectOpt) {
+                                    if (isSkipped) {
+                                        bgClass = 'bg-red-50';
+                                        borderClass = 'border-red-500 ring-1 ring-red-500';
+                                        textClass = 'text-red-800 font-bold';
+                                        strongClass = 'text-red-800';
+                                        iconHtml = '<span class="ml-auto text-red-600 font-bold">✓</span>';
+                                    } else {
+                                        bgClass = 'bg-green-50';
+                                        borderClass = 'border-green-500 ring-1 ring-green-500';
+                                        textClass = 'text-green-800 font-bold';
+                                        strongClass = 'text-green-800';
+                                        iconHtml = '<span class="ml-auto text-green-600 font-bold">✓</span>';
+                                    }
+                                } else if (isChecked && !isCorrectOpt) {
+                                    bgClass = 'bg-red-50';
+                                    borderClass = 'border-red-500 ring-1 ring-red-500';
+                                    textClass = 'text-red-800 font-bold line-through';
+                                    strongClass = 'text-red-800 line-through';
+                                    iconHtml = '<span class="ml-auto text-red-600 font-bold">✗</span>';
+                                } else {
+                                    extraClass = 'opacity-50 cursor-default';
+                                }
+                            } else {
+                                if (isChecked) {
+                                    borderClass = 'border-[#ea580c] ring-1 ring-[#ea580c]';
+                                    bgClass = 'bg-orange-50';
+                                }
+                                extraClass = 'cursor-pointer hover:bg-orange-50 hover:border-orange-200';
+                            }
+
+                            return `
+                            <label class="flex items-center p-3.5 border ${borderClass} rounded-2xl transition-colors ${bgClass} ${extraClass}">
+                                <input type="radio" name="${q.id}" value="${opt.val}" ${isChecked ? 'checked' : ''} ${window.isSubmitted ? 'disabled' : ''} class="w-5 h-5 accent-[#ea580c] cursor-pointer">
+                                <span class="ml-3 text-[17px] ${textClass}"><strong class="mr-2 ${strongClass}"> ${opt.val}.</strong>${opt.text}</span>
+                                ${iconHtml}
+                            </label>
+                            `;
+                        }).join('');
+
+                        let expHtml = '';
+                        if (window.isSubmitted) {
+                            const userSelected = window.appState.radios[q.id];
+                            const expData = explanations[q.id];
+                            
+                            let statusMsg = '';
+                            let expBgClass = 'bg-[#f0f7ff]';
+                            let expBorderClass = 'border-[#bae6fd]';
+                            let iconColorClass = 'text-[#1e3a8a]';
+
+                            if (!userSelected) {
+                                statusMsg = `<div class="text-[#e11d48] font-bold mb-4 text-[15px] flex items-center">✗ Bạn chưa làm câu này. (Tính là sai)</div>`;
+                                expBgClass = 'bg-red-50';
+                                expBorderClass = 'border-red-200';
+                                iconColorClass = 'text-[#991b1b]';
+                            }
+
+                            expHtml = `
+                            <div class="mt-5 p-5 rounded-xl ${expBgClass} border ${expBorderClass}">
+                                ${statusMsg}
+                                <div class="font-bold text-[16px] mb-3 ${iconColorClass} flex items-center">
+                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    Giải thích chi tiết:
+                                </div>
+                                <ul class="list-disc pl-5 space-y-2 text-[15px] text-[#334155] leading-relaxed mb-4">
+                                    <li>${expData.wrong}</li>
+                                    <li>${expData.correct}</li>
+                                </ul>
+                                <div class="font-bold text-[#15803d] text-[16px] flex items-center mb-4">
+                                    <span class="mr-2 text-[20px]">⇒</span> ${expData.final}
+                                </div>
+                                <div class="border-t border-[#bae6fd] pt-3 mt-2">
+                                    <div class="text-[15px] text-[#334155] mb-2">
+                                        <span class="font-bold text-[#0369a1] mr-1">Dịch nghĩa câu:</span> <em>"${expData.translation}"</em>
+                                    </div>
+                                    ${expData.vocab ? `
+                                    <div class="text-[15px] text-[#334155]">
+                                        <div class="font-bold text-[#c2410c] mb-1">Từ vựng trong câu:</div>
+                                        <div class="leading-relaxed">${expData.vocab}</div>
+                                    </div>` : ''}
+                                </div>
+                            </div>`;
+                        }
+
+                        return `
+                        <div class="bg-white border border-gray-200 rounded-[24px] p-6 shadow-sm">
+                            <h4 class="text-[17px] font-bold text-[#c2410c] mb-3 uppercase">${q.title}</h4>
+                            <p class="text-[18px] text-[#1f2937] mb-5 font-medium">${q.text}</p>
+                            <div class="space-y-3">
+                                ${optsHtml}
+                            </div>
+                            ${expHtml}
+                        </div>`;
+                    }).join('');
+
+                    return `
+                    <div class="p-6 bg-gray-50 min-h-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                            <div class="flex items-center text-[#5850ec] font-bold text-[15px] tracking-wide uppercase">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                PHẦN LÀM BÀI
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            ${qHtml}
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                id: 'noi-cot', label: 'Nối cột', title: 'MATCHING EXERCISE', subtitle: 'CONNECT THE PAIRS',
+                leftContent: `
+                <div class="p-6 bg-white min-h-full">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-[#c2410c] font-bold text-[15px] tracking-wide uppercase border-l-4 border-[#c2410c] pl-3">
+                            HƯỚNG DẪN BÀI NỐI CỘT
+                        </div>
+                    </div>
+                    <div class="border border-orange-100 bg-[#fffbf4] rounded-[24px] p-6 shadow-sm">
+                        <h3 class="text-[18px] font-bold text-gray-900 mb-4">Bài tập Nối cột (Matching).</h3>
+                        <ul class="space-y-4 text-[#4a5568] text-[16px] leading-relaxed">
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Xem danh sách từ tiếng Anh ở cột trái và danh sách nghĩa tiếng Việt ở cột phải.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Nhấn vào ô mũi tên (dropdown) bên cạnh mỗi từ tiếng Anh để chọn số thứ tự nghĩa tiếng Việt tương ứng.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>`,
+                rightContentFn: () => {
+                    const renderSelect = (id, count) => {
+                        const val = escapeHtml(window.appState.inputs[id]);
+                        const correctVal = window.ANSWERS['noi-cot'][id];
+                        let feedbackHtml = '';
+                        let selectClass = 'ml-2 border rounded-md p-1 outline-none ';
+                        
+                        if (window.isSubmitted) {
+                            if (val === correctVal) {
+                                selectClass += 'border-green-500 bg-green-50 text-green-700 font-bold ring-1 ring-green-500';
+                                feedbackHtml = '<span class="ml-2 text-green-600 text-[15px] font-bold">✓</span>';
+                            } else {
+                                selectClass += 'border-red-500 bg-red-50 text-red-700 font-bold ring-1 ring-red-500';
+                                feedbackHtml = `<span class="ml-2 text-red-600 text-[15px] font-bold whitespace-nowrap">✗ (Đúng: ${correctVal})</span>`;
+                            }
+                        } else {
+                            selectClass += 'border-gray-300 focus:ring-[#ed6205] focus:border-[#ed6205] bg-white';
+                        }
+
+                        let optionsHtml = '<option value="">--</option>';
+                        for (let i = 1; i <= count; i++) {
+                            optionsHtml += '<option value="' + i + '"' + (val == i.toString() ? ' selected' : '') + '>' + i + '</option>';
+                        }
+
+                        return `<select id="${id}" class="${selectClass}" ${window.isSubmitted ? 'disabled' : ''}>${optionsHtml}</select>${feedbackHtml}`;
+                    };
+
+                    const groupsHtml = MATCHING_GROUPS.map((group, index) => {
+                        const count = group.words.length;
+                        const wordsHtml = group.words.map(w => `
+                            <div class="flex items-center justify-between p-3 border border-gray-200 rounded-xl bg-gray-50 flex-wrap">
+                                <span class="font-bold text-gray-800">${w.label}. ${w.text}</span>
+                                <div class="flex items-center ml-auto">${renderSelect(w.id, count)}</div>
+                            </div>
+                        `).join('');
+
+                        const meaningsHtml = group.meanings.map(m => `
+                            <div class="p-3 border border-gray-200 rounded-xl bg-white text-gray-700 flex items-center shadow-sm">
+                                <span class="w-6 h-6 rounded-full bg-[#fbdabb] text-[#ed6205] flex items-center justify-center text-sm font-bold mr-3 shrink-0">${m.num}</span> ${m.text}
+                            </div>
+                        `).join('');
+
+                        return `
+                            <div class="mb-6 last:mb-0 bg-white border border-gray-200 rounded-[24px] p-6 shadow-sm">
+                                <div class="text-[#c2410c] font-bold text-[17px] uppercase mb-4 border-b border-gray-100 pb-3 flex items-center">
+                                    <svg class="w-5 h-5 mr-2 text-[#ea580c]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                                    NHÓM ${index + 1}
+                                </div>
+                                <div class="grid grid-cols-2 gap-8 relative mt-2">
+                                    <!-- Đường kẻ giữa -->
+                                    <div class="absolute inset-y-0 left-1/2 w-[1px] bg-gray-200 -ml-[0.5px]"></div>
+                                    
+                                    <!-- Cột Trái -->
+                                    <div class="space-y-4 pr-4">
+                                        <div class="text-[#ed6205] font-bold text-[15px] uppercase mb-3 pl-1">Từ vựng</div>
+                                        ${wordsHtml}
+                                    </div>
+                                    
+                                    <!-- Cột Phải -->
+                                    <div class="space-y-4 pl-4">
+                                        <div class="text-[#ed6205] font-bold text-[15px] uppercase mb-3 pl-1">Ý nghĩa</div>
+                                        ${meaningsHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                    <div class="p-6 bg-gray-50 min-h-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                            <div class="flex items-center text-[#5850ec] font-bold text-[15px] tracking-wide uppercase">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                PHẦN LÀM BÀI
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            ${groupsHtml}
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                id: 'doan-van', label: 'Đoạn văn', title: 'READING COMPREHENSION', subtitle: 'PARAGRAPH ANALYSIS',
+                leftContent: `
+                <div class="p-6 bg-white min-h-full">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-[#c2410c] font-bold text-[15px] tracking-wide uppercase border-l-4 border-[#c2410c] pl-3">
+                            HƯỚNG DẪN BÀI ĐỌC HIỂU
+                        </div>
+                    </div>
+                    <div class="border border-orange-100 bg-[#fffbf4] rounded-[24px] p-6 shadow-sm">
+                        <h3 class="text-[18px] font-bold text-gray-900 mb-4">Bài tập Đọc hiểu (Reading).</h3>
+                        <ul class="space-y-4 text-[#4a5568] text-[16px] leading-relaxed">
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Đọc kỹ nội dung đoạn văn được cung cấp ở bên phải.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Dựa vào thông tin trong bài, gõ câu trả lời bằng TIẾNG ANH tương ứng với nghĩa Tiếng Việt vào các ô trống trong đoạn văn.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>`,
+                rightContentFn: () => {
+                    const renderInput = (id, width) => {
+                        const val = escapeHtml(window.appState.inputs[id]);
+                        const correctVal = window.ANSWERS['doc-hieu'][id];
+                        let inputClass = `w-[${width}px] h-[36px] border-b-[3px] outline-none text-center px-2 font-medium align-middle inline-block mx-1 transition-colors `;
+                        let feedbackHtml = '';
+
+                        if (window.isSubmitted) {
+                            if (val.trim().toLowerCase() === correctVal.toLowerCase()) {
+                                inputClass += 'bg-green-50 border-green-500 text-green-700 font-bold';
+                            } else {
+                                inputClass += 'bg-red-50 border-red-500 text-red-700 line-through';
+                                feedbackHtml = `<span class="text-green-600 font-bold text-[15px] mx-1 border-b-[3px] border-green-500 px-2 leading-[36px] inline-block align-middle">${correctVal}</span>`;
+                            }
+                        } else {
+                            inputClass += 'bg-[#eef2ff] border-[#c7d2fe] focus:border-[#5850ec] text-[#312e81]';
+                        }
+
+                        return `<input type="text" id="${id}" value="${val}" class="${inputClass}" ${window.isSubmitted ? 'readonly' : ''}>${feedbackHtml}`;
+                    };
+
+                    return `
+                    <div class="p-6 bg-gray-50 min-h-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                            <div class="flex items-center text-[#5850ec] font-bold text-[15px] tracking-wide uppercase">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                PHẦN LÀM BÀI
+                            </div>
+                        </div>
+                        <div class="bg-white border border-gray-200 rounded-[24px] p-8 shadow-sm">
+                            <p class="text-[18px] text-gray-700 leading-[3.5rem]">
+                                The city's 
+                                ${renderInput('doc-hieu-1', 90)} (thị trưởng) 
+                                announced a new 
+                                ${renderInput('doc-hieu-2', 170)} (dự án đa chức năng) 
+                                at the opening 
+                                ${renderInput('doc-hieu-3', 100)} (buổi lễ) 
+                                yesterday. He thanked the community for their active 
+                                ${renderInput('doc-hieu-4', 120)} (sự tham gia), 
+                                which was 
+                                ${renderInput('doc-hieu-5', 120)} (đáng kể) 
+                                to the success. Members of the 
+                                ${renderInput('doc-hieu-6', 90)} (báo chí) 
+                                were there, asking everyone to 
+                                ${renderInput('doc-hieu-7', 90)} (tạo dáng) 
+                                for photos. Before building, the old site needs a complete 
+                                ${renderInput('doc-hieu-8', 110)} (sự phá dỡ). 
+                                They will use a huge 
+                                ${renderInput('doc-hieu-9', 140)} (quả cầu phá dỡ) 
+                                to 
+                                ${renderInput('doc-hieu-10', 100)} (phá bỏ) 
+                                the walls. Although some felt 
+                                ${renderInput('doc-hieu-11', 100)} (một phần) 
+                                sad, many 
+                                ${renderInput('doc-hieu-12', 130)} (đánh giá cao) 
+                                the modern design. The design features a beautiful 
+                                ${renderInput('doc-hieu-13', 200)} (khu sân hiên phía sau nhà) 
+                                to relax. It has a large roof to provide 
+                                ${renderInput('doc-hieu-14', 110)} (rất nhiều) 
+                                ${renderInput('doc-hieu-15', 100)} (bóng râm). 
+                                They will decorate it with a 
+                                ${renderInput('doc-hieu-16', 130)} (cây treo) 
+                                which will 
+                                ${renderInput('doc-hieu-17', 90)} (nở hoa) 
+                                beautifully. These plants 
+                                ${renderInput('doc-hieu-18', 180)} (phát triển tốt nhất trong) 
+                                cool environments. Finally, shops will give out a 
+                                ${renderInput('doc-hieu-19', 130)} (phiếu giảm giá) 
+                                for all visitors.
+                            </p>
+                        </div>
+                    </div>`;
+                }
+            }
+        ];
+
+        // --- LOCAL STORAGE & SUBMIT LOGIC ---
+        const STORAGE_KEY = 'vstep_app_data_lesson8'; 
+        
+        function loadSavedState() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    return JSON.parse(saved);
+                } catch (e) {}
+            }
+            return {
+                inputs: {},
+                radios: {},
+                isSubmitted: false
+            };
+        }
+
+        function saveCurrentState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState));
+        }
+
+        window.appState = loadSavedState();
+        window.isSubmitted = window.appState.isSubmitted || false;
+
+        document.addEventListener('input', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                if (e.target.type !== 'radio' && e.target.id && !e.target.id.startsWith('blank-')) {
+                    window.appState.inputs[e.target.id] = e.target.value;
+                    saveCurrentState();
+                }
+            }
+        });
+
+        document.addEventListener('change', (e) => {
+            if (e.target.tagName === 'SELECT' && e.target.id) {
+                window.appState.inputs[e.target.id] = e.target.value;
+                saveCurrentState();
+            } else if (e.target.type === 'radio' && e.target.name) {
+                window.appState.radios[e.target.name] = e.target.value;
+                saveCurrentState();
+            }
+        });
+
+        function restoreState() {
+            if (window.appState.inputs['student-name']) {
+                const nameInput = document.getElementById('student-name');
+                if(nameInput) nameInput.value = window.appState.inputs['student-name'];
+            }
+            for (const [id, value] of Object.entries(window.appState.inputs)) {
+                const el = document.getElementById(id);
+                if (el) el.value = value;
+            }
+        }
+
+        function updateFooter() {
+            const btn = document.getElementById('submit-btn');
+            const nameInput = document.getElementById('student-name');
+            if (btn) {
+                if (window.isSubmitted) {
+                    btn.textContent = window.appState.scoreText || "ĐÃ NỘP BÀI";
+                    btn.className = "bg-green-600 text-white font-bold text-[15px] px-8 py-2.5 rounded-md shadow-md uppercase tracking-wide cursor-default";
+                    btn.disabled = true;
+                    if (nameInput) nameInput.disabled = true;
+                } else {
+                    btn.textContent = "NỘP TOÀN BỘ BÀI LÀM";
+                    btn.className = "bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-[14px] px-8 py-2.5 rounded-md shadow-md transition-colors uppercase tracking-wide";
+                    btn.disabled = false;
+                    if (nameInput) nameInput.disabled = false;
+                }
+            }
+        }
+
+        window.submitAllWork = function() {
+            if (window.isSubmitted) return;
+
+            const nameInput = document.getElementById('student-name');
+            const studentName = nameInput ? nameInput.value.trim() : '';
+
+            // 1. Kiểm tra xem học viên đã nhập tên chưa
+            if (!studentName) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Thiếu thông tin',
+                    text: 'Vui lòng nhập Họ và Tên của bạn trước khi nộp bài!',
+                    confirmButtonColor: '#ea580c'
+                });
+                return;
+            }
+
+            // 2. Hiển thị Popup Đang nộp bài
+            Swal.fire({
+                title: 'Đang nộp bài...',
+                html: 'Hệ thống đang chấm điểm và gửi kết quả.',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            window.isSubmitted = true;
+            window.appState.isSubmitted = true;
+            
+            clearInterval(quizTimer); 
+            if (vocabQuizState !== 'finished') {
+                if (vocabQuizState === 'idle') {
+                    shuffledVocabQuestions = shuffleArray(VOCAB_QUESTIONS);
+                    currentQIndex = 0;
+                } else if (vocabQuizState === 'playing') {
+                    const q = shuffledVocabQuestions[currentQIndex];
+                    let isCurrentCorrect = true;
+                    let isEmpty = true;
+                    let userWord = '';
+                    
+                    q.word.split('').forEach((char, index) => {
+                        if (q.blanks.includes(index)) {
+                            const input = document.getElementById(`blank-${currentQIndex}-${index}`);
+                            const val = input ? input.value.toUpperCase() : '';
+                            if (val !== char.toUpperCase()) isCurrentCorrect = false;
+                            if (val !== '') isEmpty = false;
+                            userWord += val === '' ? '_' : val;
+                        } else {
+                            userWord += char;
+                        }
+                    });
+                    
+                    const status = isCurrentCorrect ? 'correct' : (isEmpty ? 'skipped' : 'wrong');
+                    window.vocabResults.push({ word: q.word, vi: q.vi, isCorrect: isCurrentCorrect, status: status, userWord: userWord });
+                    currentQIndex++; 
+                }
+
+                for (let i = currentQIndex; i < shuffledVocabQuestions.length; i++) {
+                    const q = shuffledVocabQuestions[i];
+                    let blankedWord = '';
+                    q.word.split('').forEach((char, index) => {
+                        blankedWord += q.blanks.includes(index) ? '_' : char;
+                    });
+                    window.vocabResults.push({ word: q.word, vi: q.vi, isCorrect: false, status: 'skipped', userWord: blankedWord });
+                }
+                
+                vocabQuizState = 'finished';
+            }
+
+            let totalQuestions = 0;
+            let correctCount = 0;
+            
+            totalQuestions += window.vocabResults.length; 
+            correctCount += window.vocabResults.filter(r => r.isCorrect).length;
+
+            for (const [q, a] of Object.entries(window.ANSWERS['trac-nghiem'])) {
+                totalQuestions++;
+                if (window.appState.radios[q] === a) correctCount++;
+            }
+            
+            for (const [q, a] of Object.entries(window.ANSWERS['noi-cot'])) {
+                totalQuestions++;
+                if (window.appState.inputs[q] === a) correctCount++;
+            }
+            
+            for (const [q, a] of Object.entries(window.ANSWERS['doc-hieu'])) {
+                totalQuestions++;
+                const userAns = (window.appState.inputs[q] || '').trim().toLowerCase();
+                if (userAns === a.toLowerCase()) correctCount++;
+            }
+            
+            const score10 = ((correctCount / totalQuestions) * 10).toFixed(1);
+            const scoreText = `${score10}/10 (${correctCount}/${totalQuestions})`;
+            
+            window.appState.scoreText = `ĐIỂM TỔNG HỢP: ${scoreText}`;
+            window.appState.vocabResults = window.vocabResults; // Ghi nhớ lại bài làm phần gõ từ
+            window.appState.studentName = studentName;
+            
+            saveCurrentState();
+            renderApp(); 
+
+            // 3. Tiến hành Nén dữ liệu và Gửi Email
+            // Sử dụng LZString để nén chuỗi JSON khổng lồ thành chuỗi ngắn
+            const stateString = LZString.compressToEncodedURIComponent(JSON.stringify(window.appState));
+            const appUrl = window.location.href.split('?')[0]; // Lấy link gốc
+
+            if (GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL !== "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE") {
+                fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Cần thiết để tránh lỗi CORS khi gọi chéo tên miền tới GG Script
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        studentName: studentName,
+                        scoreText: scoreText,
+                        appUrl: appUrl,
+                        stateString: stateString
+                    })
+                })
+                .then(() => {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Nộp bài thành công!',
+                        text: 'Kết quả và bài làm chi tiết đã được gửi đến thầy giáo.',
+                        confirmButtonColor: '#16a34a'
+                    });
+                })
+                .catch(error => {
+                    console.error('Gửi mail lỗi:', error);
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Ghi nhận bài làm',
+                        text: 'Bài làm đã lưu, nhưng quá trình gửi Email báo cáo đang gặp sự cố.',
+                        confirmButtonColor: '#ea580c'
+                    });
+                });
+            } else {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Đã hoàn thành bài!',
+                    text: 'Lưu ý: Bạn chưa gắn GOOGLE_SCRIPT_URL nên hệ thống chưa gửi mail.',
+                    confirmButtonColor: '#ea580c'
+                });
+            }
+        };
+
+        // --- RENDER FUNCTION ---
+        function renderApp() {
+            tabsContainer.innerHTML = TABS_DATA.map(tab => {
+                const isActive = tab.id === activeTabId;
+                const baseClass = "whitespace-nowrap px-6 py-2.5 rounded-full text-[17px] font-semibold transition-all duration-200 cursor-pointer";
+                const activeClass = isActive 
+                    ? "bg-[#5850ec] text-white shadow-md" 
+                    : "bg-white text-[#5850ec] border border-gray-200 hover:border-[#5850ec] hover:bg-purple-50";
+                
+                return `<button onclick="switchTab('${tab.id}')" class="${baseClass} ${activeClass}">${tab.label}</button>`;
+            }).join('');
+
+            const activeTabData = TABS_DATA.find(tab => tab.id === activeTabId);
+
+            headerTitle.textContent = activeTabData.title;
+            headerSubtitle.textContent = activeTabData.subtitle;
+
+            leftPanel.innerHTML = activeTabData.leftContentFn ? activeTabData.leftContentFn() : activeTabData.leftContent;
+            rightPanel.innerHTML = activeTabData.rightContentFn ? activeTabData.rightContentFn() : activeTabData.rightContent;
+
+            leftPanel.style.width = `${splitRatio}%`;
+            rightPanel.style.width = `${100 - splitRatio}%`;
+
+            setTimeout(() => {
+                restoreState();
+                updateFooter();
+            }, 0);
+        }
+
+        window.switchTab = function(id) {
+            activeTabId = id;
+            renderApp();
+        };
+
+        // --- DRAG AND DROP (RESIZER) LOGIC ---
+        let isDragging = false;
+
+        function updateRatio(clientX) {
+            const containerRect = mainContainer.getBoundingClientRect();
+            let newRatio = ((clientX - containerRect.left) / containerRect.width) * 100;
+            if (newRatio < 20) newRatio = 20;
+            if (newRatio > 80) newRatio = 80;
+            splitRatio = newRatio;
+            leftPanel.style.width = `${splitRatio}%`;
+            rightPanel.style.width = `${100 - splitRatio}%`;
+        }
+
+        function onMouseMove(e) { if (!isDragging) return; updateRatio(e.clientX); }
+        function onTouchMove(e) { if (!isDragging) return; updateRatio(e.touches[0].clientX); }
+        function onMouseUp() {
+            if (isDragging) {
+                isDragging = false;
+                document.body.classList.remove('no-select');
+                document.body.style.cursor = '';
+                resizer.classList.remove('bg-gray-100');
+                document.getElementById('resizer-line').classList.remove('bg-[#5850ec]');
+                document.getElementById('resizer-handle').classList.remove('border-[#5850ec]');
+                document.getElementById('resizer-icon').setAttribute('stroke', '#64748B');
+            }
+        }
+
+        resizer.addEventListener('mousedown', () => {
+            isDragging = true;
+            document.body.classList.add('no-select');
+            document.body.style.cursor = 'col-resize';
+            resizer.classList.add('bg-gray-100');
+            document.getElementById('resizer-line').classList.add('bg-[#5850ec]');
+            document.getElementById('resizer-handle').classList.add('border-[#5850ec]');
+            document.getElementById('resizer-icon').setAttribute('stroke', '#5850ec');
+        });
+
+        resizer.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            document.body.classList.add('no-select');
+            resizer.classList.add('bg-gray-100');
+            document.getElementById('resizer-line').classList.add('bg-[#5850ec]');
+            document.getElementById('resizer-handle').classList.add('border-[#5850ec]');
+            document.getElementById('resizer-icon').setAttribute('stroke', '#5850ec');
+        }, { passive: true });
+
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('touchmove', onTouchMove, { passive: true });
+        document.addEventListener('mouseup', onMouseUp);
+        document.addEventListener('touchend', onMouseUp);
+
+        // --- HỆ THỐNG KIỂM TRA LINK ĐỂ HIỂN THỊ BÀI LÀM (KHI THẦY CLICK TỪ EMAIL) ---
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const dataParam = urlParams.get('data');
+
+            if (dataParam) {
+                try {
+                    // Giải mã và giải nén dữ liệu từ URL
+                    const decompressedStr = LZString.decompressFromEncodedURIComponent(dataParam);
+                    if (!decompressedStr) throw new Error("Giải nén thất bại");
+                    
+                    const loadedState = JSON.parse(decompressedStr);
+
+                    // Phục hồi toàn bộ trạng thái bài làm
+                    window.appState = loadedState;
+                    window.vocabResults = loadedState.vocabResults || [];
+                    window.isSubmitted = true;
+
+                    if (window.vocabResults.length > 0) {
+                        vocabQuizState = 'finished'; // Chuyển tab từ vựng sang trạng thái đã làm xong
+                    }
+
+                    renderApp();
+
+                    // Hiển thị thông báo góc màn hình
+                    const studentName = loadedState.studentName || loadedState.inputs['student-name'] || "Học viên";
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'info',
+                        title: `Đang xem bài làm của: ${studentName}`,
+                        showConfirmButton: false,
+                        timer: 5000,
+                        timerProgressBar: true
+                    });
+
+                } catch (e) {
+                    console.error("Lỗi đọc dữ liệu từ URL:", e);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Lỗi đường link',
+                        text: 'Đường link xem lại bài bị lỗi, quá dài, hoặc dữ liệu không hợp lệ!',
+                        confirmButtonColor: '#ea580c'
+                    });
+                    renderApp(); 
+                }
+            } else {
+                // Khởi động bình thường cho học sinh làm bài
+                renderApp();
+            }
+        };
+
+    </script>
+</body>
+</html>
